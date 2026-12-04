@@ -21,6 +21,16 @@ pipeline {
         stage('JavaDoc') {
             steps { sh 'mvn javadoc:jar' }
         }
+        stage('Kubernetes Deploy') {
+            when { environment name: 'DEPLOY_TO_K8S', value: 'true' }
+            steps {
+                sh '''
+                    kubectl create deployment teedy --image=teedy:local --port=8080 --dry-run=client -o yaml | kubectl apply -f -
+                    kubectl expose deployment teedy --type=NodePort --port=8080 --dry-run=client -o yaml | kubectl apply -f -
+                    kubectl rollout status deployment/teedy --timeout=120s
+                '''
+            }
+        }
     }
     post {
         always {
